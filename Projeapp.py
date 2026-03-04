@@ -18,7 +18,6 @@ from itertools import product
 # Statistical Analysis
 import scipy.stats as stats
 from scipy.stats import chi2_contingency, mannwhitneyu, ttest_ind
-from statsmodels.stats.multitest import multipletests  # optional (not used below)
 
 # Machine Learning
 from xgboost import XGBClassifier
@@ -194,7 +193,7 @@ for col in ["SUBS_GROUP", "PACKAGE", "CITY", "AGE_GROUP", "GENDER", "REASON_CODE
 # 4) VISUALIZATION (STREAMLIT UI)
 # =========================================================
 
-kat_kol = ["AGE_GROUP", "SUBS_GROUP", "GENDER", "CITY", "PACKAGE", "INVERTION_APPLIED", "REASON_CODE"]
+kat_kol = ["AGE_GROUP", "SUBS_GROUP", "GENDER", "CITY", "PACKAGE", "INTERVENTION_APPLIED", "REASON_CODE"]
 
 st.title("CHURN Analiz Görselleştirme")
 st.caption("Menüden bir grafik tipi seç → butona bas → grafiği gör.")
@@ -266,7 +265,7 @@ elif plot_type == "Isı haritası":
             seg[seg[col1].isin(rows) & seg[col2].isin(cols)]
                 .pivot(index=col1, columns=col2, values="rate")
         )
-        annot = piv.applymap(lambda v: f"{v:.2%}" if pd.notnull(v) else "veri yok")
+        annot = piv.map(lambda v: f"{v:.2%}" if pd.notnull(v) else "veri yok")
 
         fig, ax = plt.subplots(figsize=(9, 5))
         sns.heatmap(
