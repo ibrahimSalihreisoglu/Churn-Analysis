@@ -6,6 +6,7 @@
 # Tech stack: Python, (optional: SQL), Streamlit, scikit-learn, XGBoost
 # =========================================================
 
+import os
 import pandas as pd
 import streamlit as st
 import numpy as np
@@ -30,7 +31,6 @@ from sklearn.tree import DecisionTreeClassifier
 # Metrics
 from sklearn.metrics import (
     precision_recall_curve,
-    classification_report,
     confusion_matrix,
     roc_auc_score,
     roc_curve,
@@ -91,17 +91,9 @@ print(veri["SUBS_GROUP"])
 # 2) MODULE 2 — CHURN SEGMENTATION (SUMMARY TABLES)
 # =========================================================
 
-# Cohort groups (same bins)
-veri["COHORT_GRUBU"] = pd.cut(
-    veri["SUBSCRIPTION_YEARS"],
-    bins=[0, 1, 3, 5, veri["SUBSCRIPTION_YEARS"].max()],
-    labels=["0-1 yıl", "2-3 yıl", "4-5 yıl", "6+ yıl"],
-    right=True,
-    include_lowest=True
-)
-
+# Cohort groups — SUBS_GROUP zaten aynı bin'lerle oluşturuldu, tekrar kullanıyoruz
 cohort = (
-    veri.groupby("COHORT_GRUBU")["CHURN"]
+    veri.groupby("SUBS_GROUP")["CHURN"]
         .agg(kisi_sayisi="count", churn_sayisi="sum")
         .reset_index()
 )
@@ -204,7 +196,6 @@ plot_type = st.radio(
     horizontal=True
 )
 
-import os
 os.makedirs("fig", exist_ok=True)
 
 # CHURN rate chart
@@ -293,14 +284,15 @@ elif plot_type == "Isı haritası":
 # =========================================================
 
 # SUBSCRIPTION_YEARS: distribution check + Mann–Whitney U
-plt.figure(figsize=(12, 5))
+fig_subs = plt.figure(figsize=(12, 5))
 plt.subplot(1, 2, 1)
 sns.histplot(veri["SUBSCRIPTION_YEARS"], bins=30, kde=True)
 plt.title("Abonelik Süresi Histogram")
 plt.subplot(1, 2, 2)
 stats.probplot(veri["SUBSCRIPTION_YEARS"], dist="norm", plot=plt)
 plt.title("Q-Q Plot")
-plt.show()
+st.pyplot(fig_subs)
+plt.close(fig_subs)
 
 print("Subscription skewness:", veri["SUBSCRIPTION_YEARS"].skew())
 
@@ -309,7 +301,7 @@ subs1 = pd.to_numeric(veri.loc[veri["CHURN"] == 1, "SUBSCRIPTION_YEARS"], errors
 
 n0, n1 = subs0.size, subs1.size
 U, p = mannwhitneyu(subs0, subs1, alternative="two-sided", method="asymptotic")
-U_g, p_g = mannwhitneyu(subs0, subs1, alternative="greater", method="asymptotic")  # H1: subs0 > subs1
+U_g, _ = mannwhitneyu(subs0, subs1, alternative="greater", method="asymptotic")  # H1: subs0 > subs1
 r_signed = 1 - 2 * U_g / (n0 * n1)
 
 print(f"Mann–Whitney : U={U:.0f}, p={p:.3e}")
@@ -318,14 +310,15 @@ print(f"CHURN=0 Ortalama: {np.mean(subs0):.2f} | Medyan: {np.median(subs0):.2f}"
 print(f"CHURN=1 Ortalama: {np.mean(subs1):.2f} | Medyan: {np.median(subs1):.2f}")
 
 # AGE: Welch t-test + Hedges' g
-plt.figure(figsize=(12, 5))
+fig_age = plt.figure(figsize=(12, 5))
 plt.subplot(1, 2, 1)
 sns.histplot(veri["AGE"], bins=30, kde=True)
 plt.title("Yaş Histogram")
 plt.subplot(1, 2, 2)
 stats.probplot(veri["AGE"], dist="norm", plot=plt)
 plt.title("Q-Q Plot")
-plt.show()
+st.pyplot(fig_age)
+plt.close(fig_age)
 
 age0 = pd.to_numeric(veri.loc[veri["CHURN"] == 0, "AGE"], errors="coerce").dropna().to_numpy(float)
 age1 = pd.to_numeric(veri.loc[veri["CHURN"] == 1, "AGE"], errors="coerce").dropna().to_numpy(float)
@@ -341,7 +334,7 @@ g = d * J
 
 print(f"AGE Welch t-test: T={t_stat:.3f}, p={p_val:.3e}, Hedges' g={g:.3f}")
 
-# Categorical: group rare levels + Chi-square + Cramér’s V
+# Categorical: group rare levels + Chi-square + Cramér's V
 city_counts = veri["CITY"].value_counts()
 rare_cities = city_counts[city_counts < 5].index
 veri["CITY_GROUPED"] = veri["CITY"].replace(rare_cities, "Other")
@@ -373,7 +366,7 @@ for col in kategorik_deg:
         "Ki-kare": round(chi2, 2),
         "p-değeri": f"{p:.3e}",
         "d.f.": dof,
-        "Cramér’s V": round(V, 3),
+        "Cramér's V": round(V, 3),
         "Etki": etki,
         "Yorum": "Anlamlı ilişki var" if p < 0.05 else "İlişki yok"
     })
@@ -469,40 +462,44 @@ fi_lr = pd.DataFrame({
     "Importance": np.abs(lr.coef_[0])
 }).sort_values("Importance", ascending=False).head(20)
 
-plt.figure(figsize=(10, 6))
+fig_fi_lr = plt.figure(figsize=(10, 6))
 sns.barplot(data=fi_lr, y="Feature", x="Importance", palette="Blues_r")
 plt.title("Logistic Regression Feature Importance (Top 20)")
-plt.show()
+st.pyplot(fig_fi_lr)
+plt.close(fig_fi_lr)
 
 fi_dt = pd.DataFrame({
     "Feature": x.columns,
     "Importance": dt.feature_importances_
 }).sort_values("Importance", ascending=False).head(20)
 
-plt.figure(figsize=(10, 6))
+fig_fi_dt = plt.figure(figsize=(10, 6))
 sns.barplot(data=fi_dt, y="Feature", x="Importance", palette="Greens_r")
 plt.title("Decision Tree Feature Importance (Top 20)")
-plt.show()
+st.pyplot(fig_fi_dt)
+plt.close(fig_fi_dt)
 
 fi_rf = pd.DataFrame({
     "Feature": x.columns,
     "Importance": rf.feature_importances_
 }).sort_values("Importance", ascending=False).head(20)
 
-plt.figure(figsize=(10, 6))
+fig_fi_rf = plt.figure(figsize=(10, 6))
 sns.barplot(data=fi_rf, y="Feature", x="Importance", palette="Purples_r")
 plt.title("Random Forest Feature Importance (Top 20)")
-plt.show()
+st.pyplot(fig_fi_rf)
+plt.close(fig_fi_rf)
 
 fi_xgb = pd.DataFrame({
     "Feature": x.columns,
     "Importance": xgb.feature_importances_
 }).sort_values("Importance", ascending=False).head(20)
 
-plt.figure(figsize=(10, 6))
+fig_fi_xgb = plt.figure(figsize=(10, 6))
 sns.barplot(data=fi_xgb, y="Feature", x="Importance", palette="Oranges_r")
 plt.title("XGBoost Feature Importance (Top 20)")
-plt.show()
+st.pyplot(fig_fi_xgb)
+plt.close(fig_fi_xgb)
 
 # Comparison table
 fpr_lr, tpr_lr, _ = roc_curve(y_test, y_prob_lr)
@@ -568,10 +565,11 @@ for ax, (name, cm) in zip(axes.ravel(), cms):
 
 plt.tight_layout()
 fig.subplots_adjust(wspace=0.4, hspace=0.4)
-plt.show()
+st.pyplot(fig)
+plt.close(fig)
 
 # ROC curves
-plt.figure(figsize=(6, 5))
+fig_roc = plt.figure(figsize=(6, 5))
 plt.plot(fpr_lr, tpr_lr, label=f"LR (AUC={auc(fpr_lr, tpr_lr):.3f})")
 plt.plot(fpr_dt, tpr_dt, label=f"DT (AUC={auc(fpr_dt, tpr_dt):.3f})")
 plt.plot(fpr_rf, tpr_rf, label=f"RF (AUC={auc(fpr_rf, tpr_rf):.3f})")
@@ -579,7 +577,8 @@ plt.plot(fpr_xgb, tpr_xgb, label=f"XGB (AUC={auc(fpr_xgb, tpr_xgb):.3f})")
 plt.plot([0, 1], [0, 1], "--", color="gray")
 plt.legend()
 plt.title("ROC Curves")
-plt.show()
+st.pyplot(fig_roc)
+plt.close(fig_roc)
 
 # Precision–Recall curves
 prec_lr, rec_lr, _ = precision_recall_curve(y_test, y_prob_lr)
@@ -587,14 +586,15 @@ prec_dt, rec_dt, _ = precision_recall_curve(y_test, y_prob_dt)
 prec_rf, rec_rf, _ = precision_recall_curve(y_test, rf_proba)
 prec_xgb, rec_xgb, _ = precision_recall_curve(y_test, xgb_proba)
 
-plt.figure(figsize=(6, 5))
+fig_pr = plt.figure(figsize=(6, 5))
 plt.plot(rec_lr, prec_lr, label="LR")
 plt.plot(rec_dt, prec_dt, label="DT")
 plt.plot(rec_rf, prec_rf, label="RF")
 plt.plot(rec_xgb, prec_xgb, label="XGB")
 plt.legend()
 plt.title("Precision–Recall Curves")
-plt.show()
+st.pyplot(fig_pr)
+plt.close(fig_pr)
 
 # =========================================================
 # 7) MODULE 5 — NEW CUSTOMER CHURN PREDICTION (STREAMLIT FORM)
@@ -616,7 +616,7 @@ if submit:
         s = str(s).strip().replace(",", ".")
         try:
             return float(s) if s != "" else np.nan
-        except:
+        except (ValueError, TypeError):
             return np.nan
 
     age_val  = to_float(age)
