@@ -1,175 +1,66 @@
-# Churn Analysis
+# Churn Analysis — Müşteri Kayıp Analizi ve Tahmini
 
-> Müşteri kayıp (churn) analizi ve makine öğrenmesi ile tahmin — uçtan uca bir Python / Streamlit projesi.
+Telekom sektörü müşteri verileri üzerinde churn (müşteri kaybı) analizi.
+Veri hazırlama, segmentasyon, istatistiksel testler ve 4 farklı ML modeli karşılaştırması içerir.
+Streamlit arayüzü ile interaktif görselleştirme ve canlı tahmin formu sunar.
 
----
+## Proje Yapısı
 
-## İçindekiler
+```
+├── churn_analysis.py       # Ana script (EDA + modelleme + Streamlit UI)
+├── data.csv                # Veri seti
+├── fig/                    # Kaydedilen grafikler
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
 
-- [Proje Hakkında](#proje-hakkında)
-- [Özellikler](#özellikler)
-- [Kullanılan Teknolojiler](#kullanılan-teknolojiler)
-- [Kurulum](#kurulum)
-- [Çalıştırma](#çalıştırma)
-- [Veri Seti Gereksinimleri](#veri-seti-gereksinimleri)
-- [Proje Akışı](#proje-akışı)
-- [Modeller ve Değerlendirme](#modeller-ve-değerlendirme)
-- [Streamlit Arayüzü](#streamlit-arayüzü)
+## İçerik
 
----
+### 1. Veri Hazırlama
+- Kolon normalizasyonu, gruplandırma değişkenleri (yaş grubu, abonelik süresi grubu)
 
-## Proje Hakkında
+### 2. Churn Segmentasyonu
+- Abonelik süresi, şehir, paket, yaş grubu, cinsiyet ve neden koduna göre churn oranları
+- Erken churn analizi (< 1 yıl)
 
-Bu proje, bir şirketin müşteri verilerini kullanarak **hangi müşterilerin hizmetten ayrılma (churn) riskinde olduğunu** tespit etmek için geliştirilmiş uçtan uca bir analiz ve tahmin sistemidir.
+### 3. Görselleştirme (Streamlit)
+- Kırılım bazlı churn oranı bar chart
+- Çapraz segment ısı haritası
 
-Proje; veri temizleme, keşifsel veri analizi, istatistiksel testler, makine öğrenmesi modelleme ve interaktif bir Streamlit arayüzünü tek bir dosyada bir araya getirir.
+### 4. İstatistiksel Testler
+- **Abonelik süresi:** Mann-Whitney U testi + rank-biserial korelasyon
+- **Yaş:** Welch t-test + Hedges' g etki büyüklüğü
+- **Kategorik değişkenler:** Ki-kare testi + Cramér's V
 
----
+### 5. Modelleme
+4 model eğitilip karşılaştırılıyor:
 
-## Özellikler
+| Model | Açıklama |
+|-------|----------|
+| Logistic Regression | Scaled veri, balanced class weight |
+| Decision Tree | max_depth=5, balanced |
+| Random Forest | max_depth=10, balanced_subsample |
+| XGBoost | scale_pos_weight ile dengeleme |
 
-- **Veri Hazırlama:** CSV okuma, sütun normalizasyonu, eksik değer analizi
-- **Özellik Mühendisliği:** Yaş grubu (`AGE_GROUP`) ve abonelik süresi grubu (`SUBS_GROUP`) türetme
-- **Segmentasyon Analizi:** Şehir, paket, cinsiyet ve ayrılma sebebi bazında churn özet tabloları
-- **Erken Churn Analizi:** İlk yıl içinde ayrılan müşterilerin profil dağılımı
-- **İstatistiksel Testler:**
-  - Mann–Whitney U testi (abonelik süresi)
-  - Welch t-testi + Hedges' g (yaş)
-  - Ki-kare testi + Cramér's V (kategorik değişkenler)
-- **Makine Öğrenmesi Modelleri:** Logistic Regression, Decision Tree, Random Forest, XGBoost
-- **Görselleştirme:** Churn oran grafikleri, segment bazlı ısı haritası, ROC ve PR eğrileri, karışıklık matrisleri
-- **Streamlit Arayüzü:** Yeni müşteri için gerçek zamanlı churn tahmini formu
+Değerlendirme: Accuracy, Precision, Recall, F1, ROC-AUC, Confusion Matrix, ROC ve PR eğrileri.
 
----
+### 6. Tahmin Formu
+Streamlit formu ile yeni müşteri bilgisi girip 4 modelden churn olasılığı alınabiliyor.
+
+## Kurulum ve Çalıştırma
+
+```bash
+git clone https://github.com/ibrahimSalihreisoglu/Churn-Analysis.git
+cd Churn-Analysis
+pip install -r requirements.txt
+streamlit run churn_analysis.py
+```
 
 ## Kullanılan Teknolojiler
 
-| Kategori | Kütüphane |
-|---|---|
-| Veri işleme | `pandas`, `numpy` |
-| Makine öğrenmesi | `scikit-learn`, `xgboost` |
-| İstatistik | `scipy`, `statsmodels` |
-| Görselleştirme | `matplotlib`, `seaborn` |
-| Arayüz | `streamlit` |
-
----
-
-## Kurulum
-
-```bash
-# 1. Repoyu klonlayın
-git clone https://github.com/ibrahimSalihreisoglu/Churn-Analysis.git
-cd Churn-Analysis
-
-# 2. Sanal ortam oluşturun (opsiyonel ama önerilir)
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-
-# 3. Bağımlılıkları yükleyin
-pip install pandas numpy scikit-learn xgboost matplotlib seaborn scipy statsmodels streamlit
-```
-
----
-
-## Çalıştırma
-
-```bash
-streamlit run Projeapp.py
-```
-
-Tarayıcınızda `http://localhost:8501` adresinde uygulama açılacaktır.
-
-> **Not:** Uygulamanın çalışması için `data.csv` dosyasının proje kök dizininde bulunması gerekmektedir. Dosya `;` ayraçlı ve `latin5` kodlamalı olmalıdır.
-
----
-
-## Veri Seti Gereksinimleri
-
-`data.csv` dosyası aşağıdaki sütunları içermelidir:
-
-| Sütun | Açıklama |
-|---|---|
-| `ID` | Müşteri kimliği |
-| `AGE` | Müşteri yaşı |
-| `SUBSCRIPTION_MONTHS` | Abonelik süresi (ay cinsinden — kod içinde yıla çevrilir) |
-| `GENDER` | Cinsiyet |
-| `CITY` | Şehir |
-| `PACKAGE` | Abonelik paketi |
-| `REASON_CODE` | Ayrılma sebebi kodu |
-| `INTERVENTION_APPLIED` | Müdahale uygulandı mı? |
-| `CHURN` | Hedef değişken (0 = kaldı, 1 = ayrıldı) |
-
----
-
-## Proje Akışı
-
-```
-data.csv
-   │
-   ▼
-1. Veri Yükleme & Temizleme
-   ├── Sütun normalizasyonu
-   ├── Yeniden adlandırma (ay → yıl)
-   └── Eksik değer analizi
-   │
-   ▼
-2. Churn Segmentasyonu
-   ├── Kohort (abonelik süresi grubu)
-   ├── Şehir, Paket, Yaş Grubu, Cinsiyet, Sebep Kodu bazında özetler
-   └── Erken churn analizi (< 1 yıl)
-   │
-   ▼
-3. İstatistiksel Testler
-   ├── Mann–Whitney U (SUBSCRIPTION_YEARS)
-   ├── Welch t-testi + Hedges' g (AGE)
-   └── Ki-kare + Cramér's V (kategorik değişkenler)
-   │
-   ▼
-4. Modelleme & Değerlendirme
-   ├── Logistic Regression
-   ├── Decision Tree
-   ├── Random Forest
-   └── XGBoost
-   │
-   ▼
-5. Streamlit Arayüzü
-   ├── Grafik görselleştirme (churn oranı / ısı haritası)
-   └── Yeni müşteri churn tahmin formu
-```
-
----
-
-## Modeller ve Değerlendirme
-
-Her model için aşağıdaki metrikler hesaplanır ve karşılaştırılır:
-
-| Metrik | Açıklama |
-|---|---|
-| Accuracy | Genel doğruluk oranı |
-| Precision | Churn tahmininin kesinliği |
-| Recall | Gerçek churn vakalarını yakalama oranı |
-| F1 Score | Precision ve Recall'ın harmonik ortalaması |
-| ROC-AUC | Ayırt edicilik gücü |
-
-Ek olarak; özellik önem grafikleri, karışıklık matrisleri, ROC eğrileri ve Precision–Recall eğrileri üretilir.
-
----
-
-## Streamlit Arayüzü
-
-Uygulama iki temel görsel modül sunar:
-
-### 1. Churn Oran Grafikleri
-Seçilen bir kategorik değişken (yaş grubu, şehir, paket vb.) bazında churn oranlarını bar grafik olarak gösterir. Grafik `fig/` klasörüne PDF olarak kaydedilir.
-
-### 2. Segment Bazlı Isı Haritası
-İki kategorik değişken arasındaki çapraz churn oranını görsel olarak sunar.
-
-### 3. Tahmin Formu
-Yeni bir müşteri için demografik ve abonelik bilgileri girilerek dört modelin churn olasılık tahminleri tablo halinde gösterilir.
-
----
-
-## Lisans
-
-Bu proje yalnızca eğitim ve araştırma amaçlıdır.
+- Python, Pandas, NumPy
+- Matplotlib, Seaborn
+- Scikit-learn, XGBoost
+- SciPy (istatistiksel testler)
+- Streamlit (interaktif arayüz)
