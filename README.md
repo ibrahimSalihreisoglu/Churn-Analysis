@@ -64,3 +64,7 @@ streamlit run churn_analysis.py
 - Scikit-learn, XGBoost
 - SciPy (istatistiksel testler)
 - Streamlit (interaktif arayüz)
+
+## Medium
+
+[Medium](https://medium.com/@ibrahim.salihreisoglu/gizlilik-notu-fce4f03bb6d3)
