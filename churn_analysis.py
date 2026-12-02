@@ -63,7 +63,9 @@ veri.columns = (
     .str.upper()
     .str.replace(r"\s+", "_", regex=True)
 )
-veri = veri.rename(columns={"SUBSCRIPTION_MONTHS": "SUBSCRIPTION_YEARS"})
+if "SUBSCRIPTION_MONTHS" not in veri.columns:
+    raise KeyError("Beklenen 'SUBSCRIPTION_MONTHS' kolonu bulunamadi.")
+veri["SUBSCRIPTION_YEARS"] = pd.to_numeric(veri["SUBSCRIPTION_MONTHS"], errors="coerce") / 12
 
 # Gruplandırma değişkenleri
 veri["SUBS_GROUP"] = pd.cut(
@@ -253,15 +255,22 @@ print("\n", pd.DataFrame(chi2_sonuclar))
 
 # ---- 6) Modelleme ----
 
+# REASON_CODE churn sonrasinda olusabilecek bir alan oldugundan tahmin ozelligi olarak kullanilmaz.
+# Segmentasyon ve aciklayici analizlerde tutulur.
 num_cols = ["AGE", "SUBSCRIPTION_YEARS"]
-cat_cols = ["GENDER", "PACKAGE", "CITY_GROUPED", "REASON_GROUPED"]
+cat_cols = ["GENDER", "PACKAGE", "CITY_GROUPED"]
 
-X = pd.concat([veri[num_cols], pd.get_dummies(veri[cat_cols], drop_first=True)], axis=1)
+X_raw = veri[num_cols + cat_cols].copy()
 y = veri["CHURN"].astype(int)
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+# Once bol, sonra kategorik kodlamayi yalnizca egitim verisinde ogren.
+X_train_raw, X_test_raw, y_train, y_test = train_test_split(
+    X_raw, y, test_size=0.2, random_state=42, stratify=y
 )
+X_train = pd.get_dummies(X_train_raw, columns=cat_cols, drop_first=True, dummy_na=True)
+X_test = pd.get_dummies(X_test_raw, columns=cat_cols, drop_first=True, dummy_na=True)
+X_test = X_test.reindex(columns=X_train.columns, fill_value=0)
+X = X_train.copy()
 
 scaler = StandardScaler()
 X_train_sc = scaler.fit_transform(X_train)
@@ -384,7 +393,6 @@ with st.form("tahmin_formu"):
     gender_input  = st.selectbox("Cinsiyet", ["—"] + sorted(veri["GENDER"].dropna().unique().tolist()))
     city_input    = st.selectbox("Şehir", ["—"] + sorted(veri["CITY_GROUPED"].dropna().unique().tolist()))
     package_input = st.selectbox("Paket", ["—"] + sorted(veri["PACKAGE"].dropna().unique().tolist()))
-    reason_input  = st.selectbox("Neden", ["—"] + sorted(veri["REASON_GROUPED"].dropna().unique().tolist()))
     submit = st.form_submit_button("Tahmin Et")
 
 if submit:
@@ -400,7 +408,6 @@ if submit:
         "GENDER": [np.nan if gender_input == "—" else gender_input],
         "CITY_GROUPED": [np.nan if city_input == "—" else city_input],
         "PACKAGE": [np.nan if package_input == "—" else package_input],
-        "REASON_GROUPED": [np.nan if reason_input == "—" else reason_input],
     })
 
     # Eksik numerikleri ortalama ile doldur
