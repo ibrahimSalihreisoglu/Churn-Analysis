@@ -29,7 +29,9 @@ jobs:
           source = Path("churn_analysis.py").read_text(encoding="utf-8")
           assert 'CHURN_DATA_PATH' in source
           assert 'SUBSCRIPTION_YEARS' in source
-          assert 'encode_categories(yeni)' in source
+          assert 'def encode_categories(frame):' in source
+          assert 'train_test_split(' in source
+          assert 'X_train_raw' in source and 'X_test_raw' in source
           assert 'REASON_CODE' in source
           print("Source contracts passed. Real data is not committed; full model run requires authorized data.csv.")
           PY
