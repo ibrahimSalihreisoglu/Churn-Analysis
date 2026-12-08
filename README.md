@@ -1,60 +1,62 @@
-# Churn Analysis — Müşteri Kayıp Analizi ve Tahmini
+# Churn Analysis — Customer Churn Analysis and Prediction
 
-Telekom sektörü müşteri verileri üzerinde churn (müşteri kaybı) analizi.
-Veri hazırlama, segmentasyon, istatistiksel testler ve 4 farklı ML modeli karşılaştırması içerir.
-Streamlit arayüzü ile interaktif görselleştirme ve canlı tahmin formu sunar.
+This project analyzes customer churn using telecommunications customer data. It covers data preparation, segmentation, statistical testing, and a comparison of four machine-learning models. A Streamlit interface provides interactive visualizations and a form for generating churn predictions.
 
-## Proje Yapısı
+## Repository Structure
 
 ```
-├── churn_analysis.py       # Ana script (EDA + modelleme + Streamlit UI)
-├── data.csv                # Veri seti
-├── fig/                    # Kaydedilen grafikler
+├── churn_analysis.py       # Main script (EDA, modeling, and Streamlit UI)
+├── data.csv                # Dataset (provided by the user; not included in this repository)
+├── fig/                    # Saved figures
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## İçerik
+## Project Workflow
 
-### 1. Veri Hazırlama
-- Kolon normalizasyonu, yaş grubu ve abonelik süresi grubu oluşturma.
-- `SUBSCRIPTION_MONTHS` değeri 12'ye bölünerek gerçekten yıl birimine dönüştürülür.
+### 1. Data Preparation
+- Normalize column names and create age-group and subscription-tenure features.
+- Convert `SUBSCRIPTION_MONTHS` to years by dividing it by 12.
 
-### 2. Churn Segmentasyonu
-- Abonelik süresi, şehir, paket, yaş grubu, cinsiyet ve neden koduna göre churn oranları
-- Erken churn analizi (< 1 yıl)
+### 2. Churn Segmentation
+- Analyze churn rates by subscription tenure, city, package, age group, gender, and reason code.
+- Examine early churn among customers with less than one year of tenure.
 
-### 3. Görselleştirme (Streamlit)
-- Kırılım bazlı churn oranı bar chart
-- Çapraz segment ısı haritası
+### 3. Visualization (Streamlit)
+- Bar charts showing churn rates across selected segments.
+- Heatmaps for cross-segment comparisons.
 
-### 4. İstatistiksel Testler
-- **Abonelik süresi:** Mann-Whitney U testi + rank-biserial korelasyon
-- **Yaş:** Welch t-test + Hedges' g etki büyüklüğü
-- **Kategorik değişkenler:** Ki-kare testi + Cramér's V.
-- `REASON_CODE` churn sonrasında oluşabilecek bir alan olduğundan tahmin modelinden çıkarılmıştır; yalnızca açıklayıcı analizlerde kullanılır.
+### 4. Statistical Tests
+- **Subscription tenure:** Mann–Whitney U test and rank-biserial correlation.
+- **Age:** Welch's t-test and Hedges' g effect size.
+- **Categorical variables:** Chi-square test and Cramér's V.
+- `REASON_CODE` is excluded from the prediction model because it may only become available after churn. It is used for descriptive analysis only.
 
-### 5. Modelleme
-4 model eğitilip karşılaştırılıyor:
+### 5. Modeling
+Four models are trained and compared:
 
-| Model | Açıklama |
-|-------|----------|
-| Logistic Regression | Scaled veri, balanced class weight |
-| Decision Tree | max_depth=5, balanced |
-| Random Forest | max_depth=10, balanced_subsample |
-| XGBoost | scale_pos_weight ile dengeleme |
+| Model | Configuration |
+|---|---|
+| Logistic Regression | Scaled data, balanced class weights |
+| Decision Tree | `max_depth=5`, balanced classes |
+| Random Forest | `max_depth=10`, `balanced_subsample` |
+| XGBoost | Class balancing with `scale_pos_weight` |
 
-Değerlendirme: Accuracy, Precision, Recall, F1, ROC-AUC, Confusion Matrix, ROC ve PR eğrileri.
+Evaluation metrics and plots include Accuracy, Precision, Recall, F1-score, ROC-AUC, the confusion matrix, and ROC and precision-recall curves.
 
-### 6. Tahmin Formu
-Streamlit formu ile yeni müşteri bilgisi girip 4 modelden churn olasılığı alınabilir. Kategorik değişkenler train/test ayrımından sonra, yalnızca eğitim verisine göre kodlanır.
+### 6. Prediction Form
+The Streamlit form accepts information about a new customer and returns churn probabilities from the four models. Categorical variables are encoded using information learned from the training data only, after the train/test split.
 
-## Veri notu
+## Data Notes
 
-`data.csv` müşteri verisi bu depoda bulunmuyor. Uygulamayı çalıştırmadan önce yetkili olduğunuz veri dosyasını proje kök dizinine `data.csv` adıyla yerleştirin. Dosya `;` ayıracı ve `latin5` kodlamasıyla okunur. Varsayılan dosya yolu proje kökündeki `data.csv` konumudur; farklı bir yol için `CHURN_DATA_PATH` ortam değişkeni kullanılabilir. Veri dosyası yoksa uygulama çalışmaz. Veri seti depoya eklenmediği için gerçek veriyle model sonuçları bu depoda otomatik olarak yeniden üretilemez.
+The customer-level `data.csv` file is not included in this repository. Before running the application, place a dataset that you are authorized to use in the project root and name it `data.csv`.
 
-## Kurulum ve Çalıştırma
+The file is read using a semicolon (`;`) delimiter and `latin5` encoding. By default, the application looks for `data.csv` in the project root. To use a different location, set the `CHURN_DATA_PATH` environment variable.
+
+The application cannot run without the data file. Because the dataset is not included in this repository, the model results cannot be reproduced automatically from the repository alone.
+
+## Installation and Usage
 
 ```bash
 git clone https://github.com/ibrahimSalihreisoglu/Churn-Analysis.git
@@ -63,14 +65,14 @@ pip install -r requirements.txt
 streamlit run churn_analysis.py
 ```
 
-## Kullanılan Teknolojiler
+## Technologies
 
 - Python, Pandas, NumPy
 - Matplotlib, Seaborn
 - Scikit-learn, XGBoost
-- SciPy (istatistiksel testler)
-- Streamlit (interaktif arayüz)
+- SciPy (statistical tests)
+- Streamlit (interactive application)
 
 ## Medium
 
-[Medium](https://medium.com/@ibrahim.salihreisoglu/gizlilik-notu-fce4f03bb6d3)
+[Read my Medium article](https://medium.com/@ibrahim.salihreisoglu/gizlilik-notu-fce4f03bb6d3)
