@@ -56,21 +56,49 @@ def model_report(name, y_true, y_pred, y_prob):
 
 # ---- 1) Veri Yükleme ve Ön İşleme ----
 
-veri = pd.read_csv("data.csv", sep=";", encoding="latin5")
+DATA_PATH = os.environ.get("CHURN_DATA_PATH", "data.csv")
+if not os.path.isfile(DATA_PATH):
+    raise FileNotFoundError(
+        f"Veri dosyasi bulunamadi: {DATA_PATH}. "
+        "CHURN_DATA_PATH ile dosya yolunu belirtebilirsiniz."
+    )
 
+veri = pd.read_csv(DATA_PATH, sep=";", encoding="latin5")
 veri.columns = (
-    veri.columns.str.strip()
+    veri.columns.astype(str).str.strip()
     .str.upper()
-    .str.replace(r"\s+", "_", regex=True)
+    .str.replace(r"\\s+", "_", regex=True)
 )
-veri = veri.rename(columns={"SUBSCRIPTION_MONTHS": "SUBSCRIPTION_YEARS"})
+veri = veri.loc[:, ~veri.columns.duplicated()].copy()
+
+required_columns = {
+    "ID", "AGE", "GENDER", "CITY", "PACKAGE",
+    "SUBSCRIPTION_MONTHS", "CHURN", "REASON_CODE",
+}
+missing_columns = sorted(required_columns - set(veri.columns))
+if missing_columns:
+    raise KeyError(f"Eksik zorunlu kolonlar: {missing_columns}")
+
+veri["SUBSCRIPTION_MONTHS"] = pd.to_numeric(
+    veri["SUBSCRIPTION_MONTHS"], errors="coerce"
+)
+veri["AGE"] = pd.to_numeric(veri["AGE"], errors="coerce")
+veri["CHURN"] = pd.to_numeric(veri["CHURN"], errors="coerce")
+veri = veri.dropna(subset=["CHURN"]).copy()
+if not set(veri["CHURN"].unique()).issubset({0, 1}):
+    raise ValueError("CHURN hedefi yalnizca 0 ve 1 degerlerini icermelidir.")
+veri["CHURN"] = veri["CHURN"].astype(int)
+if veri["CHURN"].nunique() != 2:
+    raise ValueError("Modelleme icin CHURN hedefinde iki sinif da bulunmalidir.")
+veri["SUBSCRIPTION_YEARS"] = veri["SUBSCRIPTION_MONTHS"] / 12
 
 # Gruplandırma değişkenleri
+subs_max = veri["SUBSCRIPTION_YEARS"].max()
+subs_edges = sorted(set([0, 1, 3, 5, max(5.000001, subs_max)]))
+subs_labels = ["0-1 yıl", "2-3 yıl", "4-5 yıl", "6+ yıl"][:len(subs_edges) - 1]
 veri["SUBS_GROUP"] = pd.cut(
-    veri["SUBSCRIPTION_YEARS"],
-    bins=[0, 1, 3, 5, veri["SUBSCRIPTION_YEARS"].max()],
-    labels=["0-1 yıl", "2-3 yıl", "4-5 yıl", "6+ yıl"],
-    right=True, include_lowest=True
+    veri["SUBSCRIPTION_YEARS"], bins=subs_edges,
+    labels=subs_labels, right=True, include_lowest=True
 )
 
 veri["AGE_GROUP"] = pd.cut(
@@ -253,15 +281,47 @@ print("\n", pd.DataFrame(chi2_sonuclar))
 
 # ---- 6) Modelleme ----
 
+# REASON_CODE churn sonrasinda olusabilecek bir alan oldugundan tahmin ozelligi olarak kullanilmaz.
+# Segmentasyon ve aciklayici analizlerde tutulur.
 num_cols = ["AGE", "SUBSCRIPTION_YEARS"]
-cat_cols = ["GENDER", "PACKAGE", "CITY_GROUPED", "REASON_GROUPED"]
+cat_cols = ["GENDER", "PACKAGE", "CITY_GROUPED"]
 
-X = pd.concat([veri[num_cols], pd.get_dummies(veri[cat_cols], drop_first=True)], axis=1)
+X_raw = veri[num_cols + cat_cols].copy()
 y = veri["CHURN"].astype(int)
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+# Once bol, sonra kategorik kodlamayi yalnizca egitim verisinde ogren.
+X_train_raw, X_test_raw, y_train, y_test = train_test_split(
+    X_raw, y, test_size=0.2, random_state=42, stratify=y
 )
+# Numerik imputasyon yalnizca egitim verisinden ogrenilir.
+numeric_medians = X_train_raw[num_cols].median()
+if numeric_medians.isna().any():
+    raise ValueError("Egitim verisinde tamamen bos numerik kolon var.")
+X_train_raw = X_train_raw.copy()
+X_test_raw = X_test_raw.copy()
+X_train_raw[num_cols] = X_train_raw[num_cols].fillna(numeric_medians)
+X_test_raw[num_cols] = X_test_raw[num_cols].fillna(numeric_medians)
+
+# Kategorik seviye sozlugu yalnizca egitim verisinden ogrenilir.
+category_levels = {
+    col: sorted(X_train_raw[col].dropna().astype(str).unique().tolist())
+    for col in cat_cols
+}
+def encode_categories(frame):
+    encoded = frame[num_cols].copy()
+    for col in cat_cols:
+        values = frame[col].astype("string")
+        known = category_levels[col]
+        values = values.where(values.isin(known), pd.NA)
+        categorical = pd.Categorical(values, categories=known)
+        dummies = pd.get_dummies(categorical, prefix=col, dummy_na=True, dtype=int)
+        dummies.index = frame.index
+        encoded = pd.concat([encoded, dummies], axis=1)
+    return encoded
+
+X_train = encode_categories(X_train_raw)
+X_test = encode_categories(X_test_raw).reindex(columns=X_train.columns, fill_value=0)
+X = X_train.copy()
 
 scaler = StandardScaler()
 X_train_sc = scaler.fit_transform(X_train)
@@ -384,7 +444,6 @@ with st.form("tahmin_formu"):
     gender_input  = st.selectbox("Cinsiyet", ["—"] + sorted(veri["GENDER"].dropna().unique().tolist()))
     city_input    = st.selectbox("Şehir", ["—"] + sorted(veri["CITY_GROUPED"].dropna().unique().tolist()))
     package_input = st.selectbox("Paket", ["—"] + sorted(veri["PACKAGE"].dropna().unique().tolist()))
-    reason_input  = st.selectbox("Neden", ["—"] + sorted(veri["REASON_GROUPED"].dropna().unique().tolist()))
     submit = st.form_submit_button("Tahmin Et")
 
 if submit:
@@ -400,16 +459,13 @@ if submit:
         "GENDER": [np.nan if gender_input == "—" else gender_input],
         "CITY_GROUPED": [np.nan if city_input == "—" else city_input],
         "PACKAGE": [np.nan if package_input == "—" else package_input],
-        "REASON_GROUPED": [np.nan if reason_input == "—" else reason_input],
     })
 
-    # Eksik numerikleri ortalama ile doldur
-    yeni["AGE"] = yeni["AGE"].fillna(veri["AGE"].mean())
-    yeni["SUBSCRIPTION_YEARS"] = yeni["SUBSCRIPTION_YEARS"].fillna(veri["SUBSCRIPTION_YEARS"].mean())
+    # Egitim doneminden ogrenilen medyanlarla imputasyon.
+    yeni[num_cols] = yeni[num_cols].fillna(numeric_medians)
 
-    # Encode ve sütun hizalama
-    yeni_enc = pd.get_dummies(yeni, drop_first=True)
-    yeni_enc = yeni_enc.reindex(columns=X.columns, fill_value=0).astype(float)
+    # Train ile ayni kategori sozlugu ve dummy kolonlarini kullan.
+    yeni_enc = encode_categories(yeni).reindex(columns=X.columns, fill_value=0).astype(float)
 
     sonuclar = []
     for name, mdl in modeller.items():

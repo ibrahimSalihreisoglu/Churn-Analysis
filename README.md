@@ -18,7 +18,8 @@ Streamlit arayüzü ile interaktif görselleştirme ve canlı tahmin formu sunar
 ## İçerik
 
 ### 1. Veri Hazırlama
-- Kolon normalizasyonu, gruplandırma değişkenleri (yaş grubu, abonelik süresi grubu)
+- Kolon normalizasyonu, yaş grubu ve abonelik süresi grubu oluşturma.
+- `SUBSCRIPTION_MONTHS` değeri 12'ye bölünerek gerçekten yıl birimine dönüştürülür.
 
 ### 2. Churn Segmentasyonu
 - Abonelik süresi, şehir, paket, yaş grubu, cinsiyet ve neden koduna göre churn oranları
@@ -31,7 +32,8 @@ Streamlit arayüzü ile interaktif görselleştirme ve canlı tahmin formu sunar
 ### 4. İstatistiksel Testler
 - **Abonelik süresi:** Mann-Whitney U testi + rank-biserial korelasyon
 - **Yaş:** Welch t-test + Hedges' g etki büyüklüğü
-- **Kategorik değişkenler:** Ki-kare testi + Cramér's V
+- **Kategorik değişkenler:** Ki-kare testi + Cramér's V.
+- `REASON_CODE` churn sonrasında oluşabilecek bir alan olduğundan tahmin modelinden çıkarılmıştır; yalnızca açıklayıcı analizlerde kullanılır.
 
 ### 5. Modelleme
 4 model eğitilip karşılaştırılıyor:
@@ -46,7 +48,11 @@ Streamlit arayüzü ile interaktif görselleştirme ve canlı tahmin formu sunar
 Değerlendirme: Accuracy, Precision, Recall, F1, ROC-AUC, Confusion Matrix, ROC ve PR eğrileri.
 
 ### 6. Tahmin Formu
-Streamlit formu ile yeni müşteri bilgisi girip 4 modelden churn olasılığı alınabiliyor.
+Streamlit formu ile yeni müşteri bilgisi girip 4 modelden churn olasılığı alınabilir. Kategorik değişkenler train/test ayrımından sonra, yalnızca eğitim verisine göre kodlanır.
+
+## Veri notu
+
+`data.csv` müşteri verisi bu depoda bulunmuyor. Uygulamayı çalıştırmadan önce yetkili olduğunuz veri dosyasını proje kök dizinine `data.csv` adıyla yerleştirin. Dosya `;` ayıracı ve `latin5` kodlamasıyla okunur. Varsayılan dosya yolu proje kökündeki `data.csv` konumudur; farklı bir yol için `CHURN_DATA_PATH` ortam değişkeni kullanılabilir. Veri dosyası yoksa uygulama çalışmaz. Veri seti depoya eklenmediği için gerçek veriyle model sonuçları bu depoda otomatik olarak yeniden üretilemez.
 
 ## Kurulum ve Çalıştırma
 

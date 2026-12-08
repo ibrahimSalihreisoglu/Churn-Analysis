@@ -1,0 +1,35 @@
+name: Churn project validation
+
+on:
+  push:
+    branches: [main, "portfolio/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-data-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip -r requirements.txt
+      - name: Compile Python source
+        run: python -m py_compile churn_analysis.py
+      - name: Confirm data file is intentionally external
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("churn_analysis.py").read_text(encoding="utf-8")
+          assert 'CHURN_DATA_PATH' in source
+          assert 'SUBSCRIPTION_YEARS' in source
+          assert 'encode_categories(yeni)' in source
+          assert 'REASON_CODE' in source
+          print("Source contracts passed. Real data is not committed; full model run requires authorized data.csv.")
+          PY
