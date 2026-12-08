@@ -95,7 +95,7 @@ veri["SUBSCRIPTION_YEARS"] = veri["SUBSCRIPTION_MONTHS"] / 12
 # Gruplandırma değişkenleri
 subs_max = veri["SUBSCRIPTION_YEARS"].max()
 subs_edges = sorted(set([0, 1, 3, 5, max(5.000001, subs_max)]))
-subs_labels = ["0-1 yıl", "2-3 yıl", "4-5 yıl", "6+ yıl"][-(len(subs_edges) - 1):]
+subs_labels = ["0-1 yıl", "2-3 yıl", "4-5 yıl", "6+ yıl"][:len(subs_edges) - 1]
 veri["SUBS_GROUP"] = pd.cut(
     veri["SUBSCRIPTION_YEARS"], bins=subs_edges,
     labels=subs_labels, right=True, include_lowest=True
