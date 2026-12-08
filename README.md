@@ -52,7 +52,7 @@ Streamlit formu ile yeni müşteri bilgisi girip 4 modelden churn olasılığı 
 
 ## Veri notu
 
-`data.csv` müşteri verisi bu depoda bulunmuyor. Uygulamayı çalıştırmadan önce yetkili olduğunuz veri dosyasını proje kök dizinine `data.csv` adıyla yerleştirin. Dosya `;` ayıracı ve `latin5` kodlamasıyla okunur. Veri dosyası yoksa uygulama çalışmayacaktır.
+`data.csv` müşteri verisi bu depoda bulunmuyor. Uygulamayı çalıştırmadan önce yetkili olduğunuz veri dosyasını proje kök dizinine `data.csv` adıyla yerleştirin. Dosya `;` ayıracı ve `latin5` kodlamasıyla okunur. Varsayılan dosya yolu proje kökündeki `data.csv` konumudur; farklı bir yol için `CHURN_DATA_PATH` ortam değişkeni kullanılabilir. Veri dosyası yoksa uygulama çalışmaz. Veri seti depoya eklenmediği için gerçek veriyle model sonuçları bu depoda otomatik olarak yeniden üretilemez.
 
 ## Kurulum ve Çalıştırma
 
